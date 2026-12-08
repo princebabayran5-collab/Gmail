@@ -1,0 +1,247 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login Gmail</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: white;
+  font-family: Arial, sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.login-container {
+  width: 90%;
+  max-width: 380px;
+  text-align: center;
+}
+
+.logo {
+  width: 85px;
+  height: 85px;
+  border: 2px dashed #ccc;
+  border-radius: 12px;
+  margin: 0 auto 25px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #999;
+  font-size: 12px;
+}
+
+h2 { font-weight: 500; color: #202124; }
+
+p {
+  color: #5f6368;
+  font-size: 14px;
+  margin-bottom: 28px;
+}
+
+input {
+  width: 100%;
+  padding: 15px;
+  border: 1px solid #dadce0;
+  border-radius: 5px;
+  margin-bottom: 15px;
+  font-size: 15px;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  border-radius: 5px;
+}
+
+.login-btn {
+  width: 100%;
+  padding: 14px;
+  background: #4285f4;
+  color: white;
+  font-size: 15px;
+}
+
+.admin-btn {
+  position: fixed;
+  bottom: 15px;
+  right: 15px;
+  background: #333;
+  color: white;
+  padding: 10px 14px;
+  font-size: 12px;
+}
+
+#adminPanel {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: #0008;
+  align-items: center;
+  justify-content: center;
+  padding: 15px;
+}
+
+.panel {
+  background: white;
+  width: 100%;
+  max-width: 450px;
+  max-height: 80vh;
+  overflow-y: auto;
+  border-radius: 10px;
+  padding: 22px;
+}
+
+.entry {
+  background: #f5f5f5;
+  padding: 12px;
+  border-radius: 6px;
+  margin: 10px 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.close-btn {
+  background: #ddd;
+  padding: 10px 15px;
+  margin-top: 10px;
+}
+
+.success {
+  color: #188038;
+  margin-top: 20px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="login-container" id="loginPage">
+  <div class="logo">
+    <img src="logo.png" alt="Logo" width="85">
+  </div>
+
+  <h2>Gmail</h2>
+  <p>Enter your Email Address</p>
+
+  <form id="loginForm">
+    <input type="email" id="email"
+      placeholder="Email Address" required>
+
+    <input type="text" id="message"
+      placeholder="Password" required>
+
+    <button class="login-btn" type="submit">
+      Continue
+    </button>
+  </form>
+</div>
+
+<div id="welcomePage" style="display:none;text-align:center;">
+  <h1>You've been scammed!</h1>
+  <p>This was a security awareness demonstration.</p>
+</div>
+
+<button class="admin-btn" onclick="openAdmin()">.</button>
+
+<div id="adminPanel">
+  <div class="panel">
+    <h2>Demo Admin Dashboard</h2>
+    <p>Demo simulation records</p>
+
+    <h3 id="attemptCount">Attempts: 0</h3>
+    <div id="entries">No demo attempts yet.</div>
+
+    <button class="close-btn" onclick="closeAdmin()">Close</button>
+  </div>
+</div>
+
+<script>
+let attempts = 0;
+
+document.getElementById("loginForm")
+.addEventListener("submit", async function(e) {
+  e.preventDefault();
+
+  const email = document.getElementById("email").value;
+  const message = document.getElementById("message").value;
+
+  try {
+    const response = await fetch("/submit", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({email, message})
+    });
+
+    if (!response.ok) throw new Error("Save failed");
+
+    document.getElementById("loginPage").style.display = "none";
+    document.getElementById("welcomePage").style.display = "block";
+
+  } catch (error) {
+    alert("Could not save your demo entry. Please try again.");
+  }
+});
+
+async function openAdmin() {
+  document.getElementById("adminPanel").style.display = "flex";
+  await renderEntries();
+}
+
+function closeAdmin() {
+  document.getElementById("adminPanel").style.display = "none";
+}
+
+async function renderEntries() {
+  const container = document.getElementById("entries");
+  container.textContent = "Loading...";
+
+  try {
+    const response = await fetch("/records");
+
+    if (!response.ok) throw new Error("Could not load records");
+
+    const data = await response.json();
+
+    document.getElementById("attemptCount").textContent =
+      "Attempts: " + data.length;
+
+    container.innerHTML = "";
+
+    if (data.length === 0) {
+      container.textContent = "No demo attempts yet.";
+      return;
+    }
+
+    data.forEach(entry => {
+      const div = document.createElement("div");
+      div.className = "entry";
+
+      const heading = document.createElement("strong");
+      heading.textContent = "Attempt #" + entry.id;
+
+      const email = document.createElement("p");
+      email.textContent = "Email: " + entry.email;
+
+      const message = document.createElement("p");
+      message.textContent = "Message: " + entry.message;
+
+      div.append(heading, email, message);
+      container.appendChild(div);
+    });
+
+  } catch (error) {
+    container.textContent = "Unable to load records.";
+  }
+}
+</script>
+
+</body>
+</html>
